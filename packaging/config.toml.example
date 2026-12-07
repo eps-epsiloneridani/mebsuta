@@ -1,0 +1,52 @@
+# Example configuration for mebsuta — matches the shape of the unit deployed
+# to the deployment host (gemini.example.com). Copy to /etc/mebsuta/config.toml and edit.
+# Validate with:  mebsuta check --config /etc/mebsuta/config.toml
+
+[server]
+# Addresses to bind. Port 1965 is unprivileged (no CAP_NET_BIND_SERVICE).
+listen = ["0.0.0.0:1965", "[::]:1965"]
+# Site served when the request has no SNI, or an unknown/absent authority.
+# Must name one of the `[[sites]]` below.
+default_site = "gemini.example.com"
+# Only writable directory the (DynamicUser) service has. Auto-generated
+# certificates live here: <state_dir>/certs/<hostname>/cert.pem and key.pem.
+state_dir = "/var/lib/mebsuta"
+# One single-line JSON event per record on stdout (journald captures it).
+log_level = "info"
+# Include the client IP in each request log line.
+log_client_ip = true
+
+[[sites]]
+hostname = "gemini.example.com"
+docroot = "/srv/gemini"
+
+# Optional per-site settings (all shown here with their defaults) — uncomment
+# as needed. See README.md §Configuration reference for the full set.
+#
+#   index_files = ["index.gmi", "index.gemini"]
+#   serve_hidden = false
+#   follow_symlinks = false
+#   default_mime = "application/octet-stream"
+#   gone = ["/obsolete"]
+#
+#   [sites.tls]                      # mode = "auto" (default) generates a
+#   mode = "auto"                    # self-signed ECDSA P-256 certificate.
+#                                    # For operator-supplied material:
+#   # mode = "files"
+#   # cert_path = "/etc/mebsuta/certs/example.com.pem"
+#   # key_path  = "/run/credentials/mebsuta.service/example_com_key"
+#
+#   [[sites.redirects]]
+#   from = "/old-home"
+#   to = "/"
+#   permanent = true
+#
+#   [[sites.protected]]              # client-certificate authorization
+#   prefix = "/private/"
+#   allowed_client_certificates = [
+#     "sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+#   ]
+#
+#   [[sites.mime]]
+#   extension = "md"
+#   media_type = "text/markdown; charset=utf-8"

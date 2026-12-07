@@ -1,0 +1,9 @@
+/target/
+/dist/
+.env
+secrets.env
+*.key
+._*
+
+# local deployment notes (estate-specific, never publish)
+DEPLOYMENT.local.md

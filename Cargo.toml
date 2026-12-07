@@ -1,0 +1,38 @@
+[package]
+name = "mebsuta"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "Gemini protocol server — one statically linked Rust binary (PLAN.md §4)"
+# No runtime shared-library dependencies: rustls/ring/rcgen and the musl CRT are
+# compiled into the executable. See AGENTS.md and PLAN.md §4.
+
+[dependencies]
+# TLS 1.2/1.3 termination. Ring provider, no aws-lc-rs, no OpenSSL.
+rustls = { version = "0.23", default-features = false, features = ["std", "ring", "tls12"] }
+# rustls's process crypto provider; also used directly for fingerprint hashing.
+ring = "0.17"
+# Self-signed ECDSA P-256 certificate generation.
+rcgen = "0.13"
+# Dirfd-relative `openat` with O_NOFOLLOW for the race-resistant no-symlink
+# confined-open walk (PLAN.md §7.3). Already pinned in Cargo.lock as a ring
+# transitive dependency; promoted to a direct dependency, no version change.
+libc = "0.2"
+# Strict TOML configuration model.
+serde = { version = "1", features = ["derive"] }
+toml = "0.8"
+# Certificate validity windows (notBefore/notAfter). Already a transitive
+# dependency of rcgen; declared here so `OffsetDateTime::now_utc()` is usable.
+time = "0.3"
+x509-parser = "0.16"
+
+[dev-dependencies]
+# Test-only TOFU client (PLAN.md §11.2): same pinned rustls line as above, used
+# by the TLS integration tests to drive the running listener.
+rustls = { version = "0.23", default-features = false, features = ["std", "ring", "tls12"] }
+# Test-only: parse the server's single-line JSON logs to assert format and
+# redaction (PLAN.md §10). Dev-only, never linked into the static binary.
+serde_json = "1"
+
+[profile.release]
+strip = true

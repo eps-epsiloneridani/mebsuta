@@ -1,0 +1,11 @@
+# Static musl release build (PLAN.md §4.2).
+#
+# ring compiles C/assembly at build time and needs a musl-targeting C toolchain;
+# the linker must be musl-gcc so the static CRT is used and no glibc/libssl
+# shared-library dependency is introduced.
+
+[target.x86_64-unknown-linux-musl]
+linker = "musl-gcc"
+
+[env]
+CC_x86_64_unknown_linux_musl = "musl-gcc"

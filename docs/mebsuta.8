@@ -1,0 +1,100 @@
+.TH MEBSUTA 8 "December 2026" "mebsuta 0.1.0" "System Administration"
+.SH NAME
+mebsuta \- Gemini protocol origin server (one statically linked binary)
+.SH SYNOPSIS
+.B mebsuta
+.RB [ serve ]
+.RB [ \-\-config " " \fIPATH\fR ]
+.br
+.B mebsuta check \-\-config \fIPATH\fR
+.br
+.B mebsuta \-\-version | \-\-help
+.SH DESCRIPTION
+.B mebsuta
+serves Gemini protocol requests (TLS 1.2/1.3, one request and one response per
+connection) from static files confined beneath per-vhost docroots.  It is a
+single statically linked executable with no runtime shared-library
+dependencies: TLS is provided by rustls + ring, certificates are generated with
+rcgen, and everything is compiled into one musl binary.
+.PP
+Virtual hosts are selected by SNI for the TLS certificate and by the absolute
+request URI for routing; a disagreement is rejected rather than silently
+routed.  Configuration is TOML and is validated in full before the server
+binds; an invalid reload leaves the previous configuration live.
+.SH COMMANDS
+.TP
+.B serve
+Start the server (the default command when none is given).  Binds the
+configured listen addresses and serves until SIGTERM or SIGINT; SIGHUP performs
+an all-or-nothing configuration/certificate reload.  Listen-address changes
+require a restart.
+.TP
+.B check
+Load and validate the configuration at
+.IR PATH ,
+printing a summary and exiting 0 on success, 1 on any error.  The same
+validation runs at startup and on every reload.
+.SH OPTIONS
+.TP
+.BR \-\-config " " \fIPATH\fR
+Configuration file to use (default
+.IR /etc/mebsuta/config.toml ).
+.TP
+.BR \-V ", " \-\-version
+Print the crate version and the git revision it was built from, then exit.
+.TP
+.BR \-h ", " \-\-help
+Print usage and exit.
+.SH CONFIGURATION
+The TOML schema is strict: unknown keys are rejected.  Top-level
+.B [server]
+holds listen addresses, the default site, state directory, worker/queue limits,
+timeouts, log settings, and rate limiting; each
+.B [[sites]]
+entry names a hostname and docroot with optional index, MIME, redirect, gone,
+protected-prefix, and TLS settings.  See
+.BR packaging/config.toml.example
+and the README configuration reference for the complete field table.
+.SH CERTIFICATES AND TOFU
+In
+.B auto
+mode (the default) each site's self-signed ECDSA P-256 certificate is generated
+once and stored under
+.IR state_dir /certs/<hostname>/ .
+Existing material is loaded and validated and is never silently replaced, so
+the per-hostname certificate is stable across restarts and TOFU-pinning clients
+are not alarmed.  Rotation is a deliberate operator action; there is no
+automatic renewal.
+.SH FILES
+.TP
+.I /usr/local/bin/mebsuta
+Installed executable.
+.TP
+.I /etc/mebsuta/config.toml
+Configuration file.
+.TP
+.I /var/lib/mebsuta
+State directory (auto-generated certificates).
+.TP
+.I /etc/systemd/system/mebsuta.service
+Systemd unit (see packaging/mebsuta.service).
+.SH SIGNALS
+.TP
+.B SIGHUP
+Reload configuration and certificates atomically; a bad reload is rejected and
+the old snapshot stays live.
+.TP
+.B SIGTERM , SIGINT
+Stop accepting, answer 41 to new connections, drain in-flight requests, and
+exit.
+.SH EXIT STATUS
+0 on success; 1 on configuration load/validation error or bind failure.
+.SH SEE ALSO
+.BR systemd.unit (5),
+.BR systemd.service (5)
+.br
+Project documentation:
+.IR README.md ,
+.IR PLAN.md ,
+.IR AGENTS.md
+in the source tree.
